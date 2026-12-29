@@ -27,8 +27,8 @@ jobs:
       - name: The committed data is what the generator writes
         run: |
           python tools/build_energy_days.py
-          git status --porcelain -- tasks
-          test -z "$(git status --porcelain -- tasks)"
+          git status --porcelain --ignored -- tasks
+          test -z "$(git status --porcelain --ignored -- tasks)"
       - name: The reference solution passes
         run: python tools/eval_energy.py tasks/energy-centre-dispatch/solution/app
       - name: The shipped tool fails

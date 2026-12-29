@@ -5,8 +5,8 @@ Usage: python tools/eval_energy.py <app_root> [--quiet]
 Runs the tool twice on each day, as the verifier does: a run that exits with an error or
 takes longer than ECD_RUN_TIMEOUT seconds (150, as in the verifier) gives no plan, only the
 reason. Prints one line per test with the days it failed on. Exits with status 0 if every run
-and test passed, 1 if any failed, and 2 if the answer could not be graded: no dispatch.py, or
-pytest did not run every test on every day.
+and test passed, 1 if any failed, and 2 if the answer could not be graded: no dispatch.py, a day
+with files missing, or pytest did not run every test on every day.
 """
 
 from __future__ import annotations
@@ -22,8 +22,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TASK = Path(os.environ.get("ECD_TASK", ROOT / "tasks" / "energy-centre-dispatch")).resolve()
 DAYS = ["visible", "h1", "h2", "h3", "h4"]
-N_TESTS = 11  # test functions in test_plans.py; each runs once per day
-RUN_TIMEOUT = float(os.environ.get("ECD_RUN_TIMEOUT", "150"))
+# The tests in test_plans.py. Each runs once per day, 55 in all.
+TESTS = ["test_plan_covers_the_day", "test_units_within_ratings_and_availability", "test_electricity_balance",
+         "test_heat_balance", "test_cooling_balance", "test_cooling_towers", "test_connection_limits",
+         "test_reported_gas_and_cost", "test_reported_import_export_and_grid_flags",
+         "test_same_plan_every_time", "test_least_cost"]
+DAY_FILES = ["demand.csv", "plant.json", "status.json", "supply.json", "weather.csv"]
 
 
 class GradingError(RuntimeError):
@@ -33,6 +37,10 @@ class GradingError(RuntimeError):
 def evaluate(app: Path, quiet: bool = False, timeout: float | None = None) -> dict:
     if not (app / "dispatch.py").is_file():
         raise GradingError(f"no dispatch.py in {app}")
+    for d in DAYS:
+        if missing := [f for f in DAY_FILES if not (TASK / "tests" / "days" / d / f).is_file()]:
+            raise GradingError(f"day {d} lacks {', '.join(missing)}")
+    timeout = timeout or float(os.environ.get("ECD_RUN_TIMEOUT", "150"))
     with tempfile.TemporaryDirectory() as tmp:
         plans = Path(tmp) / "plans"
         plans.mkdir()
@@ -43,7 +51,7 @@ def evaluate(app: Path, quiet: bool = False, timeout: float | None = None) -> di
                 try:
                     r = subprocess.run([sys.executable, str(app / "dispatch.py"), "--data",
                                         str(TASK / "tests" / "days" / d), "--output", str(out)],
-                                       capture_output=True, text=True, timeout=timeout or RUN_TIMEOUT,
+                                       capture_output=True, text=True, timeout=timeout,
                                        start_new_session=True)
                     if r.returncode != 0:
                         last = r.stderr.strip().splitlines()[-1] if r.stderr.strip() else ""
@@ -70,10 +78,9 @@ def evaluate(app: Path, quiet: bool = False, timeout: float | None = None) -> di
         base, _, day = name.partition("[")
         if status[name] in ("failed", "error"):
             failed.setdefault(base, []).append(day.rstrip("]"))
-    tests = {name.partition("[")[0] for name in status}
-    if (len(tests) != N_TESTS or len(cases) != len(status) or "skipped" in status.values()
-            or set(status) != {f"{t}[{d}]" for t in tests for d in DAYS} or bool(failed) != bool(run.returncode)):
-        raise GradingError(f"expected {N_TESTS} tests on each of {len(DAYS)} days, got {len(cases)} results:\n"
+    if (set(status) != {f"{t}[{d}]" for t in TESTS for d in DAYS} or len(cases) != len(status)
+            or "skipped" in status.values() or bool(failed) != bool(run.returncode)):
+        raise GradingError(f"expected {len(TESTS)} tests on each of {len(DAYS)} days, got {len(cases)} results:\n"
                            f"{run.stdout[-2000:]}")
     if not quiet:
         for d, e in errors.items():

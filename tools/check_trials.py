@@ -4,7 +4,7 @@ Runs every deliverable in results/trials/ through tools/eval_energy.py (the task
 outside Docker) and compares the outcome of each of the 55 tests (passed, failed or error), the
 planner runs that gave no plan, and the reward with the trial's own record. A change to the
 verifier, the hidden days or the reference model that would re-score a trial shows up here.
-MANIFEST.sha256 says which trials and files there are; a missing, extra or changed one is an
+MANIFEST.sha256 says which files belong to the 14 trials; a missing, extra or changed one is an
 error. Exits with status 1 if anything differs.
 
 Usage: python tools/check_trials.py [-j N] [<trial> ...]
@@ -24,6 +24,7 @@ from pathlib import Path
 from eval_energy import ROOT, evaluate
 
 TRIALS = ROOT / "results" / "trials"
+N_TRIALS = 14
 TEST = re.compile(r"^(PASSED|FAILED|ERROR) \S*test_plans\.py::(\w+\[\w+\])", re.M)
 RUN = re.compile(r"^([\w.]+): tool (?:exited (-?\d+)|(timed out))", re.M)
 
@@ -32,14 +33,17 @@ def manifest() -> list[str]:
     """Check results/trials/ against its manifest and return the trials it lists."""
     lines = (TRIALS / "MANIFEST.sha256").read_text().splitlines()
     listed = {name: digest for digest, name in (line.split("  ", 1) for line in lines)}
-    present = {str(p.relative_to(TRIALS)): p for p in TRIALS.glob("*/**/*")
-               if p.is_file() and "__pycache__" not in p.parts}
+    present = {str(p.relative_to(TRIALS)): p for p in TRIALS.rglob("*")
+               if p.is_file() and "__pycache__" not in p.parts and p != TRIALS / "MANIFEST.sha256"}
     wrong = sorted(set(listed) ^ set(present))
     wrong += [n for n in sorted(set(listed) & set(present))
               if hashlib.sha256(present[n].read_bytes()).hexdigest() != listed[n]]
     if wrong:
         sys.exit("results/trials/ does not match MANIFEST.sha256:\n  " + "\n  ".join(wrong))
-    return sorted({name.split("/")[0] for name in listed})
+    trials = sorted({name.split("/")[0] for name in listed})
+    if len(trials) != N_TRIALS:
+        sys.exit(f"expected {N_TRIALS} trials in results/trials/, found {len(trials)}")
+    return trials
 
 
 def recorded(trial: str) -> dict:
