@@ -21,6 +21,8 @@ Written by `tools/write_trial_results.py`. The files behind each entry are in `c
   - failed `test_reported_gas_and_cost[h4]`
   - failed `test_same_plan_every_time[h1]`
   - failed `test_same_plan_every_time[h2]`
+  - errored, no usable plan for `h1`: 10 tests
+  - errored, no usable plan for `h2`: 10 tests
 
 What the agent's tool does on each verifier day:
 
@@ -70,6 +72,8 @@ Agent's closing message:
   - failed `test_reported_gas_and_cost[h4]`
   - failed `test_same_plan_every_time[h1]`
   - failed `test_same_plan_every_time[h2]`
+  - errored, no usable plan for `h1`: 10 tests
+  - errored, no usable plan for `h2`: 10 tests
 
 What the agent's tool does on each verifier day:
 

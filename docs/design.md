@@ -141,7 +141,7 @@ For reporting, the absolute terms cover small values and the relative terms scal
 | AC1 mode | Above 0.01 kW of cooling, enforce the warmer minimum. This excludes solver noise without using the larger rating allowance to switch modes. |
 | Electricity, heat and cooling | Absolute residual at most 1 kW each. PHE1 direction, PHE1 outage and tower capacity also allow 1 kW. |
 | PV and grid | 0.5 kW on PV bounds, import/export nonnegativity and the 250 kW export limit. Apparent import may exceed 1,220 kVA by at most 0.5 kVA. |
-| Grid flags | Require true at or below 1,219.5 kVA and false above 1,220.5 kVA. Either flag passes in between. Daily flag equals the conjunction. |
+| Grid flags | At or below 1,219.5 kVA the flag must be JSON `true`. Above 1,220.5 kVA it must not be `true`. Either passes in between. The daily flag must be a JSON boolean, true only if every half-hour's flag is `true`. |
 | Half-hour gas | Maximum absolute error ≤ 0.5 kWh + 0.2% of the day's largest recomputed half-hour gas use. |
 | Half-hour cost | Each absolute error ≤ £0.05 + 0.2% of the absolute recomputed cost for that period. |
 | Daily reports | Use the larger of 0.1% and an absolute allowance of 1 kWh for gas, 0.5 kWh each for imports and exports, or £0.50 for cost. Starts must match exactly. |

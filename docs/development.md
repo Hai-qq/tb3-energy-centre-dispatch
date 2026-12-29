@@ -1,6 +1,6 @@
 # How the task changed
 
-In a [v2 pilot](https://github.com/Hai-qq/tb3-energy-centre-dispatch/blob/dev-archive-2026-10/results/v2-pilots.md),
+In a [v2 pilot](https://github.com/Hai-qq/tb3-energy-centre-dispatch/blob/15fc800a5c48e8e348db0ce0337ec7facb629b9f/results/v2-pilots.md),
 an agent reported 14 passing regression tests and an independent check of minimum cost.
 Its plan for the visible day cost £5,325.35. The verifier found 573 kW of excess heat
 in the worst half-hour. The cheapest feasible plan cost £6,250.30.
@@ -74,7 +74,7 @@ agreed on the mapping. The `parts_by_name_prefix` mutant fails on h2, h3 and h4.
 Each round gave fresh Opus implementers only the candidate's visible files.
 Every proposed change had an implementer who handled the new rule. In v23 all three
 blind attempts found the best candidate's mechanism. The task stayed at v19.
-The [hardening notes](https://github.com/Hai-qq/tb3-energy-centre-dispatch/blob/dev-archive-2026-10/HARDENING.md)
+The [hardening notes](https://github.com/Hai-qq/tb3-energy-centre-dispatch/blob/15fc800a5c48e8e348db0ce0337ec7facb629b9f/HARDENING.md)
 record the alternatives. The [results](results.md#stopping-rule) give both passes and
 the rule that ended collection after a batch of six failures.
 

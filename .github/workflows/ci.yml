@@ -27,11 +27,16 @@ jobs:
       - name: The committed data is what the generator writes
         run: |
           python tools/build_energy_days.py
-          git diff --exit-code -- tasks
+          git status --porcelain -- tasks
+          test -z "$(git status --porcelain -- tasks)"
       - name: The reference solution passes
         run: python tools/eval_energy.py tasks/energy-centre-dispatch/solution/app
       - name: The shipped tool fails
-        run: "! python tools/eval_energy.py tasks/energy-centre-dispatch/environment"
+        # Status 1 is a graded failure; 2 means the tests did not run in full.
+        run: |
+          status=0
+          python tools/eval_energy.py tasks/energy-centre-dispatch/environment || status=$?
+          test "$status" -eq 1
       - name: Every mutant fails
         run: python tools/energy_mutants.py -j 4
       - name: The recorded trials score as they did
@@ -40,7 +45,8 @@ jobs:
   harbor:
     name: Harbor (${{ matrix.agent }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Harbor allows 20 minutes for each image and 30 for the verifier.
+    timeout-minutes: 80
     strategy:
       matrix:
         include:
@@ -51,7 +57,5 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv tool install --python 3.13 "harbor==$(cat ci/tb3/harbor-version)"
       - run: harbor run -p tasks/energy-centre-dispatch --agent ${{ matrix.agent }} --env docker --yes -o jobs --job-name ${{ matrix.agent }}
-      - name: Reward is ${{ matrix.reward }}
-        run: |
-          cat jobs/${{ matrix.agent }}/*__*/verifier/test-stdout.txt | tail -n 20
-          test "$(cat jobs/${{ matrix.agent }}/*__*/verifier/reward.txt)" = "${{ matrix.reward }}"
+      - name: All 55 tests ran and the reward is ${{ matrix.reward }}
+        run: python3 tools/check_harbor_job.py jobs/${{ matrix.agent }} ${{ matrix.reward }}

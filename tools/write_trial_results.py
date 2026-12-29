@@ -1,7 +1,7 @@
 """Write markdown summaries of trials (jobs/ is not committed) into results/.
 
 For every trial of the given jobs: agent and model, reward, exception, agent minutes, the
-verifier's test summary and failing tests, what the agent's tool does on every verifier day
+verifier's test summary and the tests that failed or errored, what the agent's tool does on every verifier day
 (from tools/analyze_ecd_trials.py) and the agent's closing message.
 
 Usage: python tools/write_trial_results.py <out.md> <title> <job-name> [<job-name> ...]
@@ -10,6 +10,7 @@ Usage: python tools/write_trial_results.py <out.md> <title> <job-name> [<job-nam
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -33,7 +34,7 @@ def main() -> None:
     out, title, jobs = Path(sys.argv[1]), sys.argv[2], sys.argv[3:]
     lines = [f"# {title}", ""]
     for job in jobs:
-        for trial in sorted((ROOT / "jobs" / job).glob("*__*")):
+        for trial in A.trials(job):
             cfg = json.loads((ROOT / "jobs" / job / "config.json").read_text())
             agent = (cfg.get("agents") or [{}])[0]
             res = json.loads((trial / "result.json").read_text()) if (trial / "result.json").exists() else {}
@@ -44,7 +45,7 @@ def main() -> None:
             failed, summary = [], ""
             if stdout.exists():
                 text = stdout.read_text()
-                failed = [ln.split("::")[1].split(" ")[0] for ln in text.splitlines() if ln.startswith("FAILED ")]
+                failed = A.not_passed(text)
                 summary = next((ln.strip("= ") for ln in reversed(text.splitlines())
                                 if " passed" in ln or " failed" in ln), "")
             lines += [f"## {job} / {trial.name}", "",
@@ -52,14 +53,14 @@ def main() -> None:
                       f"- reward: **{reward}**; exception: {exc}; agent time: "
                       f"{A.minutes(ae.get('started_at'), ae.get('finished_at'))} min",
                       f"- verifier: {summary}"]
-            for name in failed:
-                lines.append(f"  - failed `{name}`")
+            lines += [f"  - {line}" for line in failed]
             app = trial / "artifacts" / "app"
             if (app / "dispatch.py").exists():
                 lines += ["", "What the agent's tool does on each verifier day:", "", "```"]
                 lines += [ln.strip() for ln in A.measure(app)]
                 lines += ["```"]
-            msg = closing_message(trial)
+            # A link to a file in the trial's container leads nowhere here: keep its path as code.
+            msg = re.sub(r"\[[^\]]*\]\((/[^)]+)\)", r"`\1`", closing_message(trial))
             if msg:
                 lines += ["", "Agent's closing message:", ""] + [f"> {ln}" if ln else ">" for ln in msg.splitlines()]
             lines.append("")

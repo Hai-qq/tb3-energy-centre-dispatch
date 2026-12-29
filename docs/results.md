@@ -45,7 +45,7 @@ In `ecd19-b1-run2-claude`, Claude Code installation ended in `NetworkConnectionE
 Neither the agent nor the verifier started. The replacement job has the suffix `-r1`.
 
 The `task_files` value `archive/energy-centre-dispatch-v19` in these `trial.json` files
-points to the [task in the development tag](https://github.com/Hai-qq/tb3-energy-centre-dispatch/tree/dev-archive-2026-10/archive/energy-centre-dispatch-v19).
+points to the [task in the earlier history](https://github.com/Hai-qq/tb3-energy-centre-dispatch/tree/15fc800a5c48e8e348db0ce0337ec7facb629b9f/archive/energy-centre-dispatch-v19).
 [Trial notes](../results/trials.md) include per-day measurements and closing messages.
 The repository publishes review conclusions alongside the code and verifier output.
 The raw trajectories are private.
@@ -56,7 +56,7 @@ The first round stopped at the first success, on the second Opus run. A separate
 set before batch 1. Run three attempts per model per batch. Finish the batch even if an
 agent passes. Stop at the first batch with six failures, or after four batches.
 
-The [batch driver and log](https://github.com/Hai-qq/tb3-energy-centre-dispatch/tree/dev-archive-2026-10/results/v19-batches/run)
+The [batch driver and log](https://github.com/Hai-qq/tb3-energy-centre-dispatch/tree/15fc800a5c48e8e348db0ce0337ec7facb629b9f/results/v19-batches/run)
 record how the run resumed after the failed install. A reward of 1 always counted.
 A scored attempt also counted if it finished normally or hit the agent timeout.
 Infrastructure failures such as the failed install were retried.
@@ -127,11 +127,12 @@ about resistance to deliberate manipulation.
 | Task fingerprint | Evidence | Result |
 |---|---|---|
 | `05f58dca0b55b63f` | Harbor [oracle](../results/checks/oracle/) and [nop](../results/checks/nop/) | Reward 1 with 55 passes and reward 0 with 21 passes, respectively. |
-| `05f58dca0b55b63f` | [Original checks](https://github.com/Hai-qq/tb3-energy-centre-dispatch/blob/dev-archive-2026-10/HARDENING.md) | 42/42 mutants caught and 48/48 fresh days passed by the oracle. |
+| `05f58dca0b55b63f` | [Original checks](https://github.com/Hai-qq/tb3-energy-centre-dispatch/blob/15fc800a5c48e8e348db0ce0337ec7facb629b9f/HARDENING.md) | 42/42 mutants caught and 48/48 fresh days passed by the oracle. |
 | `9a92bbace1766bde` | [Static checks](../results/checks/static-checks.log) and [image builds](../results/checks/docker-build.log) | 28/28 at upstream `cac7593`. Both images built. |
 | `9a92bbace1766bde` | [Implementation rubric](../results/checks/review-verdicts.json), Sonnet 5 | 35 passed, `artifact_efficiency` inapplicable, zero warnings or failures. |
+| `2eeb1c2d33013b19` | Static checks at upstream `73d6279`, November 2026 (no log kept) | 28 of 29 passed. `check-image-digests` did not run because its helper was missing. |
 | `2eeb1c2d33013b19` | Local evaluation on 29 December 2026 | Oracle passed, shipped tool failed, [42/42 mutants](../results/checks/mutants.txt) caught. |
-| `2eeb1c2d33013b19` | [Trial replay](../tools/check_trials.py) and [fresh days](../results/checks/fresh-days.txt) on 29 December | All 14 sets of missed test/day pairs matched. The oracle passed 16 days per seed for 2026, 2403 and 87123. |
+| `2eeb1c2d33013b19` | [Trial replay](../tools/check_trials.py) and [fresh days](../results/checks/fresh-days.txt) on 29 December | For all 14, the 55 test outcomes, failed planner runs and reward matched the record. The oracle passed 16 days per seed for 2026, 2403 and 87123. |
 
 The December checks reused saved code. No new model trials, static checks or rubric review
 ran for that update. [Reproducing](reproducing.md#task-fingerprints) explains the changes

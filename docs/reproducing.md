@@ -21,10 +21,10 @@ Use Harbor for untrusted code.
 | Command | What to expect |
 |---|---|
 | `python tools/eval_energy.py "$task/solution/app"` | Run the oracle twice per day and grade its plans. Expect `all tests pass` and exit 0. |
-| `python tools/eval_energy.py "$task/environment"` | Grade the shipped tool. Expect failures grouped by test and day, and exit 1. |
+| `python tools/eval_energy.py "$task/environment"` | Grade the shipped tool. Expect failures grouped by test and day, and exit 1. Exit 2 means the tests did not run in full. |
 | `python tools/energy_mutants.py -j 4` | Inject each fault into a separate copy of the oracle. Expect `42 of 42 caught`. The per-run limit here is 20 seconds to catch hangs. |
-| `python tools/check_trials.py -j 4` | Compare failed and errored test/day pairs against each saved verifier log. Expect 14 lines marked `as recorded`. |
-| `python tools/build_energy_days.py` | Rewrite the five days and the visible copy in place. Run on a clean task tree and check `git diff --exit-code -- tasks`. |
+| `python tools/check_trials.py -j 4` | Check the saved files against their manifest, then compare all 55 test outcomes, failed planner runs and the reward with each trial's record. Expect `14 of 14 as recorded`. |
+| `python tools/build_energy_days.py` | Rewrite the five days and the visible copy in place. Run on a clean task tree and check that `git status --porcelain -- tasks` prints nothing. |
 
 [`fresh_days.py`](../tools/fresh_days.py) varies profiles, dates, outages and midnight states.
 It retains draws that pass input checks and admit a reference MILP plan. Use new output
@@ -50,8 +50,8 @@ The verifier also installs `pytest-json-ctrf==0.5.2` to write structured results
 uv tool install --python 3.13 "harbor==$(cat ci/tb3/harbor-version)"
 harbor run -p "$task" --agent oracle --env docker --yes -o jobs --job-name oracle
 harbor run -p "$task" --agent nop --env docker --yes -o jobs --job-name nop
-cat jobs/oracle/*__*/verifier/reward.txt
-cat jobs/nop/*__*/verifier/reward.txt
+python tools/check_harbor_job.py jobs/oracle 1
+python tools/check_harbor_job.py jobs/nop 0
 ```
 
 The oracle installs [the solution](../tasks/energy-centre-dispatch/solution/solve.sh) and
@@ -105,16 +105,24 @@ scripts/run_review.sh sample-rubric
 scripts/run_analysis.sh sample-analysis "$task" jobs/reviews sample-sol
 ```
 
-For the separate upstream static checks, use `scripts/run_static_checks.sh "$tb3"` with
-`tb3` pointing to a Terminal-Bench checkout at the [recorded revision](../ci/tb3/SOURCE.md).
-It needs PyYAML, Git, curl, shasum and Docker with linux/amd64 support. It downloads and
+The upstream static checks run from a Terminal-Bench checkout. This uses the
+[recorded revision](../ci/tb3/SOURCE.md):
+
+```sh
+python -m pip install pyyaml
+git clone https://github.com/harbor-framework/terminal-bench ../terminal-bench
+git -C ../terminal-bench checkout cac7593809b74b94cdada9b512eb85b12380aa89
+scripts/run_static_checks.sh ../terminal-bench
+```
+
+The script needs PyYAML, Git, curl, shasum and Docker with linux/amd64 support. It downloads and
 checks the pinned helper, then runs the upstream check step in a container.
 
 ## What CI repeats
 
 On pushes and pull requests, [CI](../.github/workflows/ci.yml) regenerates the data and
-checks for a diff, grades the oracle and shipped tool locally, runs the mutants and replays
-the 14 answers. Separate Docker jobs assert Harbor rewards of 1 and 0.
+checks that `tasks/` is unchanged, grades the oracle and shipped tool locally, runs the mutants and replays
+the 14 answers. Separate Docker jobs check that all 55 tests ran and that Harbor gave rewards of 1 and 0.
 Fresh days, upstream static checks, model trials and model reviews run separately.
 
 ## Task fingerprints
@@ -131,7 +139,7 @@ python -c 'from pathlib import Path; from tools.export_trials import task_hash; 
 
 | Fingerprint | Change and use |
 |---|---|
-| `05f58dca0b55b63f` | [v19 as trialled](https://github.com/Hai-qq/tb3-energy-centre-dispatch/tree/dev-archive-2026-10/archive/energy-centre-dispatch-v19), all 14 counted trials. |
+| `05f58dca0b55b63f` | [v19 as trialled](https://github.com/Hai-qq/tb3-energy-centre-dispatch/tree/15fc800a5c48e8e348db0ce0337ec7facb629b9f/archive/energy-centre-dispatch-v19), all 14 counted trials. |
 | `9a92bbace1766bde` | Added `metadata.difficulty_explanation` to `task.toml`. The agent cannot see it and grading ignores it. Static checks, rubric review and /cheat used this version. |
 | `2eeb1c2d33013b19` | Both images now install the same pinned packages with hash checks from [agent](../tasks/energy-centre-dispatch/environment/deps/uv.lock) and [verifier](../tasks/energy-centre-dispatch/tests/uv.lock) lockfiles. |
 

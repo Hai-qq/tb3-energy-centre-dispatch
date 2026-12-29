@@ -94,6 +94,7 @@ python tools/eval_energy.py tasks/energy-centre-dispatch/environment
 
 第一条判分命令跑参考解，预期打印 `all tests pass`，退出码为 0。
 第二条跑出厂程序，预期打印若干行 `FAIL`，按测试列出没过的日期，退出码为 1。
+退出码 2 表示测试没有完整跑完，这次不算判过分。
 
 ### B．用 Harbor 跑参考解
 
@@ -102,10 +103,10 @@ python tools/eval_energy.py tasks/energy-centre-dispatch/environment
 ```sh
 uv tool install --python 3.13 "harbor==$(cat ci/tb3/harbor-version)"
 harbor run -p tasks/energy-centre-dispatch --agent oracle --env docker --yes -o jobs --job-name oracle
-cat jobs/oracle/*__*/verifier/reward.txt
+python tools/check_harbor_job.py jobs/oracle 1
 ```
 
-预期奖励为 `1`。[复现说明](docs/reproducing.md)还介绍了怎么跑 nop 和真实模型。
+预期打印 `reward 1, 55 passed, 0 failed`。[复现说明](docs/reproducing.md)还介绍了怎么跑 nop 和真实模型。
 
 ### C．给自己的答卷判分
 
@@ -151,7 +152,7 @@ python tools/eval_energy.py <app-dir>
 
 ## 开发历史
 
-[dev-archive-2026-10 标签](https://github.com/Hai-qq/tb3-energy-centre-dispatch/tree/dev-archive-2026-10)
+改成现在这个结构之前的最后一次提交 [15fc800](https://github.com/Hai-qq/tb3-energy-centre-dispatch/tree/15fc800a5c48e8e348db0ce0337ec7facb629b9f)
 保留了从 v1 到 v23 候选版本的完整开发过程和逐次试跑记录。
 
 ## 作者与 AI 使用说明

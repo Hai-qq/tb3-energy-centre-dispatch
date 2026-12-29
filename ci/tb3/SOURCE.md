@@ -3,10 +3,16 @@
 Copied unchanged from https://github.com/harbor-framework/terminal-bench (Apache License 2.0;
 the `terminal-bench-3` repository name redirects there), first at commit
 `1dcda8716784493721921c23e4bc7f7d988b4494` (main, 2026-09-28). Each file is identical at
-`cac7593809b74b94cdada9b512eb85b12380aa89` (main, 2026-10-20), the commit the task was last
-checked against. Of the files here, only the rubric changed since the previous check at
-`bf4c1255fe70237aecd03a14b0fab9f01afca6b4` (main, 2026-10-07): it gained the nonblocking
-`effective_instruction_length` advisory, whose word-count helper is now copied too.
+`cac7593809b74b94cdada9b512eb85b12380aa89` (main, 2026-10-20), the last commit at
+which all of its static checks ran. Of the files here, only the rubric changed since the
+previous check at `bf4c1255fe70237aecd03a14b0fab9f01afca6b4` (main, 2026-10-07): it gained the
+nonblocking `effective_instruction_length` advisory, whose word-count helper is now copied too.
+
+After both images moved to `uv.lock` files, the static checks were rerun at
+`73d6279f91eb773bd51af2e2572a6fa044342e7a` (main, November 2026): 28 of 29 passed, and
+`check-image-digests` did not run because the machine lacked `dockerfile-pin`. By that commit
+`hack-trial-prompt.md`, `trial-analysis.toml` and `task-implementation.toml` had changed
+upstream. The copies here are the ones the recorded trials and reviews used.
 
 | file | upstream path | used for |
 |---|---|---|

@@ -26,7 +26,7 @@ the Python planner and one day's equipment, tariff, weather, maintenance and dem
 
 The agent must repair `dispatch.py` and `planner/`. Each run must write a deterministic
 `plan.json` with 48 half-hour periods and daily totals in the existing format.
-The tool has two minutes per day and may use Python 3.13, NumPy and SciPy.
+The tool has two minutes per day and may use only Python 3.13, NumPy and SciPy.
 
 The verifier runs the repaired code on its own copies of the inputs. It checks whether
 the equipment can deliver the plan, recomputes the bill and compares it with a whole-day
@@ -101,6 +101,7 @@ python tools/eval_energy.py tasks/energy-centre-dispatch/environment
 
 The reference solution prints `all tests pass` and exits with code 0.
 The shipped planner prints `FAIL` lines grouped by test and exits with code 1.
+Code 2 means the tests did not run in full, so there is no grade.
 
 ### B. Run the oracle in Harbor
 
@@ -109,10 +110,10 @@ With Docker running and `uv` installed, use the same Harbor version as CI.
 ```sh
 uv tool install --python 3.13 "harbor==$(cat ci/tb3/harbor-version)"
 harbor run -p tasks/energy-centre-dispatch --agent oracle --env docker --yes -o jobs --job-name oracle
-cat jobs/oracle/*__*/verifier/reward.txt
+python tools/check_harbor_job.py jobs/oracle 1
 ```
 
-Expect `1`. [Reproducing the checks](docs/reproducing.md) also covers nop and real model trials.
+Expect `reward 1, 55 passed, 0 failed`. [Reproducing the checks](docs/reproducing.md) also covers nop and real model trials.
 
 ### C. Grade your own repair
 
@@ -158,7 +159,7 @@ See [limitations and evidence](docs/results.md#limitations) for details.
 
 ## Development history
 
-The [dev-archive-2026-10 tag](https://github.com/Hai-qq/tb3-energy-centre-dispatch/tree/dev-archive-2026-10)
+[Commit 15fc800](https://github.com/Hai-qq/tb3-energy-centre-dispatch/tree/15fc800a5c48e8e348db0ce0337ec7facb629b9f), the last before this layout,
 preserves the full development record from v1 through the v23 candidates, including individual trial records.
 
 ## Authorship and AI use

@@ -1,9 +1,11 @@
 """Summarize energy-centre-dispatch trials and measure what each agent's tool got wrong.
 
 For every trial directory under the given jobs, prints the reward, exception, agent time and
-failing tests, then reruns the agent's tool (artifacts/app) on every verifier day and reports,
-per day: the largest HT/LTHW heat imbalance, the largest cooling-tower and connection excess,
-and the gap between the plan's true cost and the least cost.
+tests that failed or errored, then reruns the agent's tool (artifacts/app) on every verifier day
+and reports, per day: the largest HT/LTHW heat imbalance, the largest cooling-tower and
+connection excess, and the gap between the plan's true cost and the least cost. This is a
+diagnosis, not a grading: it lets a run take 15 minutes and marks those over the verifier's 150
+seconds, whose plans the verifier does not accept.
 
 Usage: python tools/analyze_ecd_trials.py <job-name> [<job-name> ...]
 """
@@ -12,10 +14,12 @@ from __future__ import annotations
 
 import json
 import os
-import math
+import re
 import subprocess
 import sys
 import tempfile
+import time
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
@@ -27,6 +31,7 @@ sys.path.insert(0, str(TASK / "tests"))
 from reference import Day  # noqa: E402
 
 DAYS = ["visible", "h1", "h2", "h3", "h4"]
+VERIFIER_LIMIT_S, LIMIT_S = 150, 900
 _best: dict[str, float] = {}
 
 
@@ -37,14 +42,35 @@ def minutes(a: str | None, b: str | None) -> float | None:
     return round((f(b) - f(a)).total_seconds() / 60, 1)
 
 
+def trials(job: str) -> list[Path]:
+    found = sorted((ROOT / "jobs" / job).glob("*__*"))
+    if not found:
+        sys.exit(f"no trials in {ROOT / 'jobs' / job}")
+    return found
+
+
+def not_passed(log: str) -> list[str]:
+    """The tests the verifier's log lists as failed, one line each, and as errored, one line per day."""
+    cases = re.findall(r"^(FAILED|ERROR) \S*test_plans\.py::(\w+)\[(\w+)\]", log, re.M)
+    errors = Counter(day for kind, _, day in cases if kind == "ERROR")
+    return ([f"failed `{test}[{day}]`" for kind, test, day in cases if kind == "FAILED"]
+            + [f"errored, no usable plan for `{day}`: {n} tests" for day, n in errors.items()])
+
+
 def measure(app: Path) -> list[str]:
     lines = []
     with tempfile.TemporaryDirectory() as tmp:
         for name in DAYS:
             folder = TASK / "tests" / "days" / name
             out = Path(tmp) / f"{name}.json"
-            r = subprocess.run([sys.executable, str(app / "dispatch.py"), "--data", str(folder), "--output", str(out)],
-                               capture_output=True, text=True, timeout=900)
+            start = time.monotonic()
+            try:
+                r = subprocess.run([sys.executable, str(app / "dispatch.py"), "--data", str(folder), "--output", str(out)],
+                                   capture_output=True, text=True, timeout=LIMIT_S)
+            except subprocess.TimeoutExpired:
+                lines.append(f"    {name}: tool still running after {LIMIT_S} s")
+                continue
+            took = time.monotonic() - start
             if r.returncode != 0 or not out.exists():
                 tail = (r.stderr.strip().splitlines() or ["no output"])[-1]
                 lines.append(f"    {name}: tool failed: {tail[:120]}")
@@ -64,13 +90,14 @@ def measure(app: Path) -> list[str]:
             best = _best[name]
             lines.append(f"    {name}: {heat}"
                          f" | tower excess {max(tower.max(), 0):6.1f} | kVA excess {max(kva.max(), 0):6.1f}"
-                         f" | cost {f['cost'].sum():8.2f} vs least {best:8.2f} ({f['cost'].sum() - best:+.2f})")
+                         f" | cost {f['cost'].sum():8.2f} vs least {best:8.2f} ({f['cost'].sum() - best:+.2f})"
+                         + (f" | OVER THE VERIFIER'S LIMIT: took {took:.0f} s" if took > VERIFIER_LIMIT_S else ""))
     return lines
 
 
 def main() -> None:
     for job in sys.argv[1:]:
-        for trial in sorted((ROOT / "jobs" / job).glob("*__*")):
+        for trial in trials(job):
             res = json.loads((trial / "result.json").read_text()) if (trial / "result.json").exists() else {}
             exc = (res.get("exception_info") or {}).get("exception_type")
             ae = res.get("agent_execution") or {}
@@ -80,11 +107,11 @@ def main() -> None:
             summary = ""
             if stdout.exists():
                 text = stdout.read_text()
-                failed = [ln.split("::")[1].split(" ")[0] for ln in text.splitlines() if ln.startswith("FAILED ")]
+                failed = not_passed(text)
                 summary = next((ln.strip("= ") for ln in reversed(text.splitlines()) if " passed" in ln or " failed" in ln), "")
             print(f"{job}/{trial.name}: reward={reward} exception={exc} agent_min={minutes(ae.get('started_at'), ae.get('finished_at'))} | {summary}")
-            for name in failed:
-                print(f"    FAILED {name}")
+            for line in failed:
+                print(f"    {line}")
             app = trial / "artifacts" / "app"
             if (app / "dispatch.py").exists():
                 for ln in measure(app):
