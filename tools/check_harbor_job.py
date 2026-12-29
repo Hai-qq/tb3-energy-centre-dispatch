@@ -32,7 +32,8 @@ def main() -> None:
     recorded = result["verifier_result"]["rewards"]["reward"]
     print(f"{trial.name}: reward {reward:g}, {passed} passed, {failed} failed")
     summary = report["summary"]
-    if passed + failed != N_RESULTS or len(outcomes) != N_RESULTS or summary["tests"] != N_RESULTS:
+    if (passed + failed != N_RESULTS or len(outcomes) != N_RESULTS
+            or [summary[k] for k in ("tests", "passed", "failed")] != [N_RESULTS, passed, failed]):
         sys.exit(f"expected {N_RESULTS} test results, got {len(outcomes)} and the summary {summary}")
     if not recorded == reward == (failed == 0):
         sys.exit(f"the rewards and results disagree: Harbor {recorded}, reward.txt {reward}, {failed} failed")

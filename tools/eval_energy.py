@@ -6,11 +6,12 @@ Runs the tool twice on each day, as the verifier does: a run that exits with an 
 takes longer than ECD_RUN_TIMEOUT seconds (150, as in the verifier) gives no plan, only the
 reason. Prints one line per test with the days it failed on. Exits with status 0 if every run
 and test passed, 1 if any failed, and 2 if the answer could not be graded: no dispatch.py, a day
-with files missing, or pytest did not run every test on every day.
+the reference model cannot read, a bad ECD_RUN_TIMEOUT, or tests that did not all run.
 """
 
 from __future__ import annotations
 
+import math
 import os
 import subprocess
 import sys
@@ -21,13 +22,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TASK = Path(os.environ.get("ECD_TASK", ROOT / "tasks" / "energy-centre-dispatch")).resolve()
+sys.path.insert(0, str(TASK / "tests"))
+from reference import Day  # noqa: E402
+
 DAYS = ["visible", "h1", "h2", "h3", "h4"]
 # The tests in test_plans.py. Each runs once per day, 55 in all.
 TESTS = ["test_plan_covers_the_day", "test_units_within_ratings_and_availability", "test_electricity_balance",
          "test_heat_balance", "test_cooling_balance", "test_cooling_towers", "test_connection_limits",
          "test_reported_gas_and_cost", "test_reported_import_export_and_grid_flags",
          "test_same_plan_every_time", "test_least_cost"]
-DAY_FILES = ["demand.csv", "plant.json", "status.json", "supply.json", "weather.csv"]
 
 
 class GradingError(RuntimeError):
@@ -37,10 +40,15 @@ class GradingError(RuntimeError):
 def evaluate(app: Path, quiet: bool = False, timeout: float | None = None) -> dict:
     if not (app / "dispatch.py").is_file():
         raise GradingError(f"no dispatch.py in {app}")
+    if timeout is None:
+        timeout = float(os.environ.get("ECD_RUN_TIMEOUT", "150"))
+    if not (math.isfinite(timeout) and timeout > 0):
+        raise GradingError(f"the time limit must be a positive number of seconds, not {timeout}")
     for d in DAYS:
-        if missing := [f for f in DAY_FILES if not (TASK / "tests" / "days" / d / f).is_file()]:
-            raise GradingError(f"day {d} lacks {', '.join(missing)}")
-    timeout = timeout or float(os.environ.get("ECD_RUN_TIMEOUT", "150"))
+        try:
+            Day(TASK / "tests" / "days" / d)
+        except Exception as exc:
+            raise GradingError(f"the reference model cannot read day {d}: {exc!r}") from exc
     with tempfile.TemporaryDirectory() as tmp:
         plans = Path(tmp) / "plans"
         plans.mkdir()
