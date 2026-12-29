@@ -7,7 +7,7 @@ local paths: agent and version, model and settings, timing, tokens, exception an
 and the task files the trial ran on. Writes MANIFEST.sha256 over every exported file.
 
 Usage: python tools/export_trials.py <out_dir> <task_dir> <job-name> [<job-name> ...]
-<task_dir> holds the task files the trials ran on (e.g. archive/energy-centre-dispatch-v8).
+<task_dir> holds the task files the trials ran on (e.g. tasks/energy-centre-dispatch).
 """
 
 from __future__ import annotations

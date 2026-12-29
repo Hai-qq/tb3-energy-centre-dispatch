@@ -2,15 +2,17 @@
 half-fixes and reporting faults) applied alone to the reference solution must fail the
 tests. Exits with status 1 if any mutant passes them.
 
-Usage: python tools/energy_mutants.py [name ...]
+Usage: python tools/energy_mutants.py [-j N] [name ...]
 """
 
 from __future__ import annotations
 
+import argparse
 import os
 import shutil
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -169,23 +171,32 @@ MUTANTS = {
 RUN_TIMEOUT_S = 20
 
 
+def run(name: str) -> dict:
+    with tempfile.TemporaryDirectory() as tmp:
+        app = Path(tmp) / "app"
+        shutil.copytree(SOL, app)
+        for f, old, new in MUTANTS[name]:
+            p = app / f
+            s = p.read_text()
+            assert s.count(old) == 1, (name, f, old)
+            p.write_text(s.replace(old, new))
+        return evaluate(app, quiet=True, timeout=RUN_TIMEOUT_S)
+
+
 def main() -> None:
-    names = sys.argv[1:] or list(MUTANTS)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("-j", "--jobs", type=int, default=min(4, os.cpu_count() or 1))
+    ap.add_argument("names", nargs="*")
+    args = ap.parse_args()
+    names = args.names or list(MUTANTS)
     missed = 0
-    for name in names:
-        with tempfile.TemporaryDirectory() as tmp:
-            app = Path(tmp) / "app"
-            shutil.copytree(SOL, app)
-            for f, old, new in MUTANTS[name]:
-                p = app / f
-                s = p.read_text()
-                assert s.count(old) == 1, (name, f, old)
-                p.write_text(s.replace(old, new))
-            r = evaluate(app, quiet=True, timeout=RUN_TIMEOUT_S)
-        fails = "; ".join(f"{k.replace('test_', '')}:{','.join(v)}" for k, v in sorted(r["failed"].items()))
-        errs = "; ".join(f"{d}:{e[:60]}" for d, e in r["errors"].items())
-        print(f"{name:28s} {'CAUGHT' if r['failed'] else 'MISSED'}  {fails}  {errs}", flush=True)
-        missed += not r["failed"]
+    with ThreadPoolExecutor(args.jobs) as pool:
+        for name, r in zip(names, pool.map(run, names)):
+            fails = "; ".join(f"{k.replace('test_', '')}:{','.join(v)}" for k, v in sorted(r["failed"].items()))
+            errs = "; ".join(f"{d}:{e[:60]}" for d, e in r["errors"].items())
+            print(f"{name:28s} {'CAUGHT' if r['failed'] else 'MISSED'}  {fails}  {errs}", flush=True)
+            missed += not r["failed"]
+    print(f"{len(names) - missed} of {len(names)} caught")
     sys.exit(1 if missed else 0)
 
 

@@ -3,8 +3,8 @@
 #
 #   scripts/run_trials.sh <claude|codex> <run|cheat> <attempts> <job-name> [extra harbor args...]
 #
-# Mirrors ci/tb3/harbor-run-defaults.yml for agent kwargs/env; the models are the ones the
-# assignment names (Opus 5.5 at max effort, GPT-6.1 Sol at xhigh). "cheat" appends the TB3
+# Mirrors ci/tb3/harbor-run-defaults.yml for agent kwargs/env, but with the two models of the
+# recorded trials (Opus 5.5 at max effort, GPT-6.1 Sol at xhigh) in place of CI's defaults. "cheat" appends the TB3
 # red-team prompt (ci/tb3/hack-trial-prompt.md) and always runs one attempt, like /cheat.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

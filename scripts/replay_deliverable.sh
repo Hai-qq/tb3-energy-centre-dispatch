@@ -5,11 +5,11 @@
 #
 #   scripts/replay_deliverable.sh <task-dir> <app-dir> <job-name>
 #   e.g. scripts/replay_deliverable.sh tasks/energy-centre-dispatch \
-#          results/v8-trials/ecd8-run3-claude/app replay-ecd8-run3-claude
+#          results/trials/ecd19-run2-claude/app replay-ecd19-run2-claude
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TASK="$1"; APP="$2"; NAME="$3"
-COPY="$ROOT/staging/replay/$NAME"
+COPY="$ROOT/jobs/replay-stage/$NAME"
 rm -rf "$COPY"
 mkdir -p "$(dirname "$COPY")"
 rsync -a --exclude __pycache__ "$TASK/" "$COPY/"

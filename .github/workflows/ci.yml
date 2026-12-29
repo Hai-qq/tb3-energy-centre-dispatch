@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Verifier checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: 1
+      OPENBLAS_NUM_THREADS: 1
+      PYTHONDONTWRITEBYTECODE: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - name: The committed data is what the generator writes
+        run: |
+          python tools/build_energy_days.py
+          git diff --exit-code -- tasks
+      - name: The reference solution passes
+        run: python tools/eval_energy.py tasks/energy-centre-dispatch/solution/app
+      - name: The shipped tool fails
+        run: "! python tools/eval_energy.py tasks/energy-centre-dispatch/environment"
+      - name: Every mutant fails
+        run: python tools/energy_mutants.py -j 4
+      - name: The recorded trials score as they did
+        run: python tools/check_trials.py -j 4
+
+  harbor:
+    name: Harbor (${{ matrix.agent }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        include:
+          - {agent: oracle, reward: 1}
+          - {agent: nop, reward: 0}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv tool install --python 3.13 "harbor==$(cat ci/tb3/harbor-version)"
+      - run: harbor run -p tasks/energy-centre-dispatch --agent ${{ matrix.agent }} --env docker --yes -o jobs --job-name ${{ matrix.agent }}
+      - name: Reward is ${{ matrix.reward }}
+        run: |
+          cat jobs/${{ matrix.agent }}/*__*/verifier/test-stdout.txt | tail -n 20
+          test "$(cat jobs/${{ matrix.agent }}/*__*/verifier/reward.txt)" = "${{ matrix.reward }}"

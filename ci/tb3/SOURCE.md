@@ -13,10 +13,8 @@ checked against. Of the files here, only the rubric changed since the previous c
 | hack-trial-prompt.md | docs/prompts/hack-trial-prompt.md | /cheat trials (appended to the instruction) |
 | trial-analysis.txt | docs/prompts/trial-analysis.txt | trajectory review instruction (`tools/stage_analysis.py`) |
 | trial-analysis.toml | docs/prompts/trial-analysis.toml | trajectory review criteria |
-| trial-analysis-job.txt | docs/prompts/trial-analysis-job.txt | `harbor analyze` job summary prompt (CONTRIBUTING) |
 | task-implementation.toml | docs/prompts/task-implementation.toml | implementation rubric review |
 | instruction_word_counts.py | scripts/review/instruction_word_counts.py | word counts for the rubric's `effective_instruction_length` advisory |
-| task-proposal.md | docs/prompts/task-proposal.md | proposal self-review |
 | harbor-run-defaults.yml | .github/harbor-run-defaults.yml | CI defaults for /run and /cheat |
 | harbor-version | .github/harbor-version | pinned Harbor version |
 

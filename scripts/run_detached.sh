@@ -5,7 +5,7 @@
 #
 #   scripts/run_detached.sh <task> <claude|codex> <run|cheat> <job-name>
 #
-# <task> is a folder name under tasks/ (or a path relative to tasks/, e.g. ../staging/<task>).
+# <task> is a folder name under tasks/ (or a path relative to tasks/).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TASK="$1"; AGENT="$2"; KIND="$3"; NAME="$4"

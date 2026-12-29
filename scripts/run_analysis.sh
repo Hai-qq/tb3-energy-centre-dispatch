@@ -3,8 +3,8 @@
 # analyze_agent and analyze_model in ci/tb3/harbor-run-defaults.yml) and copy each trial's
 # analysis.json to <out-dir>/<trial-job>.json. Exits non-zero unless every trial got a valid one.
 #   scripts/run_analysis.sh <job-name> <task-dir> <out-dir> <trial-job> [<trial-job> ...]
-#   e.g. scripts/run_analysis.sh analysis-v8 archive/energy-centre-dispatch-v8 \
-#          results/analysis-v8 ecd8-run1-codex ecd8-run1-claude
+#   e.g. scripts/run_analysis.sh review-run1 tasks/energy-centre-dispatch \
+#          jobs/trajectory-review run1-codex run1-claude
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 NAME="$1"; TASK="$2"; OUT="$3"; shift 3

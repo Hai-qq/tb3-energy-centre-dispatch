@@ -10,7 +10,7 @@ trial-analysis.txt followed by each criterion of trial-analysis.toml. The review
     Code preinstalled, as for the rubric review (tools/stage_review.py).
 
 Usage: python tools/stage_analysis.py <out_dir> <task_dir> <job-name> [<job-name> ...]
-<task_dir> holds the task files the trials ran on (e.g. archive/energy-centre-dispatch-v8).
+<task_dir> holds the task files the trials ran on (e.g. tasks/energy-centre-dispatch).
 """
 
 from __future__ import annotations
